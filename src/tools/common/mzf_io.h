@@ -9,7 +9,10 @@
  *  - zarovnání těla MZF na násobek bloku nebo na přesnou velikost
  *    (`apply_alignment`),
  *  - zápis kompletní MZF struktury do souboru (`write_mzf_to_file`)
- *    nebo na stdout (`write_mzf_to_stdout`).
+ *    nebo na stdout (`write_mzf_to_stdout`), in-place (`write_mzf_in_place`),
+ *  - načtení MZF ze souboru (`load_mzf_from_file`, `load_mzf_from_file_ex`)
+ *    a kontrolu terminátoru jména v syrové hlavičce
+ *    (`raw_header_has_fname_terminator`).
  *
  * Sdíleno mezi nástroji `bin2mzf`, `mzf-cat` a `mzf-paste`. Všechny
  * funkce vrací 0 při úspěchu nebo -1 při chybě a chybovou hlášku
@@ -143,9 +146,14 @@ int write_mzf_to_stdout ( const st_MZF *mzf );
  * Při chybě (I/O, nevalidní MZF, truncated body) vypíše hlášku na
  * stderr a vrátí -1. Volajícímu náleží `mzf_free(*out_mzf)` po použití.
  *
+ * Terminátor jména se nekontroluje (`mzf_load` ho v načtené hlavičce
+ * sám nastaví na 0x0D, viz `raw_header_has_fname_terminator`). Bajty
+ * za `128 + fsize` se zahodí. Ekvivalent
+ * `load_mzf_from_file_ex ( path, out_mzf, false )`.
+ *
  * @param path     Cesta k MZF souboru (NULL = chyba).
  * @param out_mzf  Výstup: alokovaná struktura `st_MZF` (volající free).
- *                 Při chybě se nemodifikuje vůli `*out_mzf = NULL` na začátku.
+ *                 Při chybě je `*out_mzf == NULL`.
  *
  * @return 0 OK, -1 chyba.
  *
@@ -155,6 +163,49 @@ int write_mzf_to_stdout ( const st_MZF *mzf );
  *  - při chybě píše hlášku na stderr.
  */
 int load_mzf_from_file ( const char *path, st_MZF **out_mzf );
+
+/**
+ * @brief Načte MZF soubor z disku, volitelně s kontrolou terminátoru jména.
+ *
+ * Stejné jako `load_mzf_from_file`. Je-li `require_fname_terminator`
+ * true, ověří navíc před `mzf_load` syrové bajty hlavičky přes
+ * `raw_header_has_fname_terminator`. Pole jména bez bajtu 0x0D je pak
+ * chyba (hláška obsahuje `missing filename terminator`).
+ *
+ * @param path                      Cesta k MZF souboru (NULL = chyba).
+ * @param out_mzf                   Výstup: alokovaná `st_MZF` (volající
+ *                                  uvolní `mzf_free`); při chybě NULL.
+ * @param require_fname_terminator  true = odmítnout soubor bez 0x0D
+ *                                  v poli jména (offsety 0x01..0x11).
+ *
+ * @return 0 OK, -1 chyba (hláška na stderr).
+ *
+ * @par Side effects:
+ *  - stejné jako `load_mzf_from_file`.
+ */
+int load_mzf_from_file_ex ( const char *path, st_MZF **out_mzf,
+                            bool require_fname_terminator );
+
+/**
+ * @brief Ověří v syrové hlavičce MZF přítomnost terminátoru jména.
+ *
+ * Hledá bajt 0x0D (`MZF_FNAME_TERMINATOR`) kdekoli v poli jména, tj.
+ * na offsetech 0x01..0x11 (16 znaků jména + bajt terminátoru). Pravidlo
+ * je stejné jako v `mzf_header_validate`.
+ *
+ * Kontrola se musí dělat nad syrovými bajty souboru: `mzf_load`
+ * (přes `mzf_header_items_correction`) nastaví v načtené hlavičce
+ * `fname.terminator` = 0x0D, takže `mzf_header_validate` nad načtenou
+ * strukturou terminátor najde vždy.
+ *
+ * @param raw_header Ukazatel na alespoň `MZF_HEADER_SIZE` bajtů hlavičky
+ *                   tak, jak jsou v souboru (NULL = false).
+ *
+ * @return true pokud pole jména obsahuje 0x0D, jinak false.
+ *
+ * @pre `raw_header` ukazuje na nejméně 0x12 čitelných bajtů.
+ */
+bool raw_header_has_fname_terminator ( const uint8_t *raw_header );
 
 /**
  * @brief Zapíše MZF in-place s atomic tmp + rename.

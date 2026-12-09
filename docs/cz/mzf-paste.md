@@ -1,6 +1,6 @@
 # mzf-paste - Vložení nebo přepis dat v MZF souboru
 
-Verze nástroje: 0.1.2. Součást projektu [bin2mzf](https://github.com/michalhucik/bin2mzf/).
+Verze nástroje: 0.1.3. Součást projektu [bin2mzf](https://github.com/michalhucik/bin2mzf/).
 
 > **Upozornění:** Autor projektu neposkytuje žádné záruky a neodpovídá
 > za ztráty ani poškození dat způsobené používáním nástrojů projektu bin2mzf.
@@ -163,10 +163,16 @@ aniž by bylo nutné MZF nejdřív rozbalit přes `mzf-strip` do dočasné
 binárky. Hlavička cílového MZF se nemění - vkládá/přepisuje se pouze
 tělo.
 
-Pokud má vstupní MZF nekonzistentní hlavičku (například chybný
-terminátor jména nebo `fsize` mimo rozsah), `mzf_load` vrátí chybu
-a `mzf-paste` skončí ne-nulovým exit kódem ještě před zápisem cíle.
-Vstup se tedy chová jako read-only validovaný zdroj dat.
+Vstupní MZF se před použitím ověří a `mzf-paste` skončí ne-nulovým
+exit kódem ještě před zápisem cíle, pokud:
+
+- je kratší než 128 bajtů hlavičky (`shorter than MZF header`),
+- pole jména (offsety 0x01..0x11) neobsahuje žádný bajt `0x0D`
+  (`missing filename terminator`),
+- je kratší než `128 + fsize` (tělo useknuté).
+
+Bajty za `128 + fsize` se tiše ignorují. Vstup se tedy chová jako
+read-only validovaný zdroj dat.
 
 ## Exit kódy
 

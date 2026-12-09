@@ -1,6 +1,6 @@
 # mzf-info - MZF File Inspection
 
-Tool version: 0.2.2. Part of the [bin2mzf](https://github.com/michalhucik/bin2mzf/) project.
+Tool version: 0.2.3. Part of the [bin2mzf](https://github.com/michalhucik/bin2mzf/) project.
 
 > **Disclaimer:** The author provides no warranty and accepts no
 > liability for data loss or damage resulting from use of the bin2mzf
@@ -140,8 +140,15 @@ The `--offset N` and `--length N` options bound the displayed range:
 The `--validate` option enables quiet mode. The tool loads the MZF,
 verifies two conditions and returns an exit code:
 
-1. The name terminator at offset 0x11 equals `0x0D`.
+1. The name field (offsets 0x01..0x11, 16 characters + terminator)
+   contains at least one `0x0D` byte. It does not have to be at offset
+   0x11 - a name shorter than 16 characters ends with `0x0D` earlier.
 2. The actual file size matches `128 + fsize` exactly.
+
+The terminator check runs on the file bytes, not on the header loaded
+by the `mzf` library (which fills in the terminator at offset 0x11 on
+load). A file without a terminator is repaired by
+`mzf-hdr -o FIXED.mzf INPUT.mzf`, which writes `0x0D` to offset 0x11.
 
 If both hold, exit is 0 and stdout is empty. If either fails, exit is 1
 and one line on stderr describes the reason (missing terminator,
@@ -209,10 +216,10 @@ Key map (snake_case, flat - no nesting):
 | `fsize` | uint | always | Body size in bytes | `4096` |
 | `fstrt` | string | always | Hex `"0xHHHH"` - Z80 load address | `"0x1200"` |
 | `fexec` | string | always | Hex `"0xHHHH"` - Z80 execution address | `"0x1200"` |
-| `comment` | string | always | Full 104-byte UTF-8 comment (empty under `none`) | `"Built 2026-04-28"` |
+| `comment` | string | always | Full 104-byte UTF-8 comment padded with spaces (empty under `none`) | `"Built 2026-04-28 ..."` |
 | `body_sum8` | uint | always | Modulo 256 byte sum of the body | `42` |
 | `body_xor` | uint | always | XOR fold of the body bytes | `0` |
-| `header_terminator_ok` | string | always | `"true"` / `"false"` - 0x0D terminator | `"true"` |
+| `header_terminator_ok` | string | always | `"true"` / `"false"` - name field contains 0x0D | `"true"` |
 | `size_match` | string | always | `"ok"` / `"trailing_bytes"` / `"truncated"` | `"ok"` |
 | `size_expected` | uint | always | `128 + fsize` | `4224` |
 | `size_actual` | uint | always | Actual input size | `4224` |
@@ -242,10 +249,29 @@ hard error ("incompatible with --format"). The hexdump is intentionally
 omitted from structured formats - the goal there is tabular metadata,
 not raw content.
 
-A single-line JSON output sample (truncated):
+A JSON output sample (`bin2mzf -n HELLO -l 0x1200 -c "Built 2026-04-28"`
+with an eight-byte body). The JSON is indented, one key per line;
+`comment` always has 104 characters, bytes without a character (e.g.
+the 0x00 padding) are printed as spaces:
 
 ```
-{"ftype":1,"ftype_hex":"0x01","ftype_symbol":"OBJ","name":"HELLO","fsize":4096,"fstrt":"0x1200","fexec":"0x1200","comment":"","body_sum8":42,"body_xor":0,"header_terminator_ok":"true","size_match":"ok","size_expected":4224,"size_actual":4224,"valid":"true"}
+{
+  "ftype": 1,
+  "ftype_hex": "0x01",
+  "ftype_symbol": "OBJ",
+  "name": "HELLO",
+  "fsize": 8,
+  "fstrt": "0x1200",
+  "fexec": "0x1200",
+  "comment": "Built 2026-04-28                                                                                        ",
+  "body_sum8": 36,
+  "body_xor": 8,
+  "header_terminator_ok": "true",
+  "size_match": "ok",
+  "size_expected": 136,
+  "size_actual": 136,
+  "valid": "true"
+}
 ```
 
 ### Input details

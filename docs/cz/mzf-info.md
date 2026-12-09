@@ -1,6 +1,6 @@
 # mzf-info - Inspekce MZF souboru
 
-Verze nástroje: 0.2.2. Součást projektu [bin2mzf](https://github.com/michalhucik/bin2mzf/).
+Verze nástroje: 0.2.3. Součást projektu [bin2mzf](https://github.com/michalhucik/bin2mzf/).
 
 > **Upozornění:** Autor projektu neposkytuje žádné záruky a neodpovídá
 > za ztráty ani poškození dat způsobené používáním nástrojů projektu bin2mzf.
@@ -139,8 +139,15 @@ varování "no effect" a program pokračuje.
 Volba `--validate` zapíná tichý režim. Nástroj načte MZF, ověří dvě
 podmínky a vrátí exit kód:
 
-1. Terminátor jména na offsetu 0x11 je `0x0D`.
+1. Pole jména (offsety 0x01..0x11, 16 znaků + terminátor) obsahuje
+   aspoň jeden bajt `0x0D`. Nemusí být právě na offsetu 0x11 - jméno
+   kratší než 16 znaků končí `0x0D` dřív.
 2. Skutečná velikost souboru přesně odpovídá `128 + fsize`.
+
+Kontrola terminátoru se provádí nad bajty souboru, ne nad hlavičkou
+načtenou knihovnou `mzf` (ta terminátor na offsetu 0x11 při načtení
+sama doplní). Soubor bez terminátoru opraví `mzf-hdr -o OPRAVENY.mzf
+VSTUP.mzf`, který na offset 0x11 zapíše `0x0D`.
 
 Pokud obě platí, exit je 0 a stdout je prázdný. Pokud kterákoliv
 selže, exit je 1 a na stderr se vypíše jedna řádka popisující důvod
@@ -208,10 +215,10 @@ Mapa klíčů (snake_case, plochá - bez nestingu):
 | `fsize` | uint | vždy | Velikost těla v bajtech | `4096` |
 | `fstrt` | string | vždy | Hex `"0xHHHH"` - load adresa Z80 | `"0x1200"` |
 | `fexec` | string | vždy | Hex `"0xHHHH"` - exec adresa Z80 | `"0x1200"` |
-| `comment` | string | vždy | UTF-8 plný 104B komentář (prázdný při `none`) | `"Built 2026-04-28"` |
+| `comment` | string | vždy | UTF-8 plný 104B komentář doplněný mezerami (prázdný při `none`) | `"Built 2026-04-28 ..."` |
 | `body_sum8` | uint | vždy | Modulo 256 součet bajtů těla | `42` |
 | `body_xor` | uint | vždy | XOR fold bajtů těla | `0` |
-| `header_terminator_ok` | string | vždy | `"true"` / `"false"` - terminátor 0x0D | `"true"` |
+| `header_terminator_ok` | string | vždy | `"true"` / `"false"` - pole jména obsahuje 0x0D | `"true"` |
 | `size_match` | string | vždy | `"ok"` / `"trailing_bytes"` / `"truncated"` | `"ok"` |
 | `size_expected` | uint | vždy | `128 + fsize` | `4224` |
 | `size_actual` | uint | vždy | Skutečná velikost vstupu | `4224` |
@@ -241,10 +248,29 @@ tvrdou chybou ("incompatible with --format"). Hexdump se ze
 strukturovaného formátu vědomě vynechává - cílem je tabelární metadata,
 ne raw obsah.
 
-Ukázka jednořádkového JSON výstupu (zkráceno):
+Ukázka JSON výstupu (`bin2mzf -n HELLO -l 0x1200 -c "Built 2026-04-28"`
+s osmibajtovým tělem). JSON je odsazený, jeden klíč na řádek; `comment`
+má vždy 104 znaků, bajty bez znaku (např. výplň 0x00) se vypíšou jako
+mezery:
 
 ```
-{"ftype":1,"ftype_hex":"0x01","ftype_symbol":"OBJ","name":"HELLO","fsize":4096,"fstrt":"0x1200","fexec":"0x1200","comment":"","body_sum8":42,"body_xor":0,"header_terminator_ok":"true","size_match":"ok","size_expected":4224,"size_actual":4224,"valid":"true"}
+{
+  "ftype": 1,
+  "ftype_hex": "0x01",
+  "ftype_symbol": "OBJ",
+  "name": "HELLO",
+  "fsize": 8,
+  "fstrt": "0x1200",
+  "fexec": "0x1200",
+  "comment": "Built 2026-04-28                                                                                        ",
+  "body_sum8": 36,
+  "body_xor": 8,
+  "header_terminator_ok": "true",
+  "size_match": "ok",
+  "size_expected": 136,
+  "size_actual": 136,
+  "valid": "true"
+}
 ```
 
 ### Podrobnosti k vstupu

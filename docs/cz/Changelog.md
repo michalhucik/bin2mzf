@@ -2,6 +2,26 @@
 
 ## 2026-12-09
 
+### bin2mzf-cli v1.0.3 - kontrola terminátoru jména
+
+- `mzf-info`: kontrola terminátoru jména (`--validate`, řádek
+  `Header terminator (0x0d)`, klíč `header_terminator_ok`) dosud nikdy
+  neselhala, protože knihovna `mzf` při načtení hlavičky sama zapíše
+  `0x0D` na offset 0x11. Nově se kontroluje nad bajty souboru: soubor,
+  jehož pole jména (offsety 0x01..0x11) neobsahuje žádný `0x0D`, je
+  nevalidní (`--validate` vrátí 1, `valid` = `"false"`). Takové soubory
+  byly ve verzích do 1.0.2 včetně hlášeny jako validní.
+- `mzf-paste --from-mzf`: vstupní MZF bez `0x0D` v poli jména se
+  odmítne (`missing filename terminator`), jak dokumentace slibovala.
+- `mzf-paste`, `mzf-hdr`: hláška pro soubor kratší než hlavička MZF
+  zní `file '...' shorter than MZF header` místo `target file ...`;
+  u `mzf-paste --from-mzf` se týkala vstupu, ne cíle.
+- Dokumentace `mzf-info`: ukázka JSON odpovídá skutečnému výstupu
+  (odsazený, ne jednořádkový; `comment` doplněný mezerami na 104 znaků),
+  upřesněna podmínka terminátoru.
+- Verze nástrojů: `mzf-info` 0.2.3, `mzf-paste` 0.1.3, `mzf-hdr` 0.1.3;
+  `bin2mzf` 0.2.2, `mzf-strip` 0.1.2 a `mzf-cat` 0.1.2 beze změny.
+
 ### bin2mzf-cli v1.0.2 - aktualizace sdílených knihoven
 
 Údržbové vydání. Volby nástrojů se nemění.

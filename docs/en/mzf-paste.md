@@ -1,6 +1,6 @@
 # mzf-paste - Insert or Overwrite Data in MZF
 
-Tool version: 0.1.2. Part of the [bin2mzf](https://github.com/michalhucik/bin2mzf/) project.
+Tool version: 0.1.3. Part of the [bin2mzf](https://github.com/michalhucik/bin2mzf/) project.
 
 > **Disclaimer:** The author provides no warranty and accepts no
 > liability for data loss or damage resulting from use of the bin2mzf
@@ -171,10 +171,16 @@ MZF without first having to extract the MZF via `mzf-strip` into a
 temporary binary. The target MZF header is unchanged - only the body is
 inserted/overwritten.
 
-If the input MZF has an inconsistent header (for example a wrong name
-terminator or `fsize` out of range), `mzf_load` returns an error and
-`mzf-paste` exits with a non-zero status before writing the target.
-The input therefore behaves as a read-only validated data source.
+The input MZF is checked before use and `mzf-paste` exits with
+a non-zero status before writing the target if it:
+
+- is shorter than the 128-byte header (`shorter than MZF header`),
+- has no `0x0D` byte in the name field (offsets 0x01..0x11)
+  (`missing filename terminator`),
+- is shorter than `128 + fsize` (truncated body).
+
+Bytes past `128 + fsize` are silently ignored. The input therefore
+behaves as a read-only validated data source.
 
 ## Exit codes
 

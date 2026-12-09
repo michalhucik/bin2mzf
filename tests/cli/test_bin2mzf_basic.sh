@@ -41,7 +41,7 @@ test_version() {
     local out
     out=$("$BIN2MZF" --version 2>&1) || return 1
     assert_contains "$out" "bin2mzf 0.2.2" "version contains bin2mzf 0.2.2" || return 1
-    assert_contains "$out" "bin2mzf-cli 1.0.2" "version contains bin2mzf-cli 1.0.2" || return 1
+    assert_contains "$out" "bin2mzf-cli 1.0.3" "version contains bin2mzf-cli 1.0.3" || return 1
 }
 
 # 4. --lib-versions obsahuje názvy všech knihoven

@@ -62,9 +62,10 @@
 #include "tools/common/cpm_constants.h"
 #include "tools/common/cpm_helpers.h"
 #include "tools/common/text_field.h"
+#include "tools/common/mzf_io.h"
 
 /** @brief Verze nástroje mzf-info. */
-#define MZF_INFO_VERSION "0.2.2"
+#define MZF_INFO_VERSION "0.2.3"
 
 /**
  * @brief Kapacita vstupního bufferu pro načtení MZF.
@@ -570,7 +571,7 @@ static void print_cpm_section ( const uint8_t *name, size_t name_len,
  * checksumy těla (sum8, XOR) a sekci validace.
  *
  * Validace pokrývá:
- *  - terminátor 0x0D na pozici fname[16] (přes `mzf_header_validate`)
+ *  - terminátor jména (výsledek `term_ok` od volajícího)
  *  - shoda velikosti (`128 + fsize` vs `total_input_size`):
  *    - rovno -> `OK`
  *    - vstup je delší -> warning `trailing bytes`
@@ -578,6 +579,9 @@ static void print_cpm_section ( const uint8_t *name, size_t name_len,
  *
  * @param mzf              Načtená MZF struktura (nesmí být NULL).
  * @param total_input_size Celková velikost načteného vstupu (header + body).
+ * @param term_ok          true = syrová hlavička má 0x0D v poli jména
+ *                         (`raw_header_has_fname_terminator` nad vstupem
+ *                         před `mzf_load`, který terminátor sám doplní).
  * @param charset          Volba znakové sady pro dekódování textu.
  * @param cpm_decode       true = u `ftype == 0x22` se SOKODI 8.3 layoutem
  *                         vypsat tří-řádkovou CP/M sekci pod raw bytes
@@ -585,6 +589,7 @@ static void print_cpm_section ( const uint8_t *name, size_t name_len,
  *                         `--no-cpm-decode`).
  */
 static void print_header_text ( const st_MZF *mzf, size_t total_input_size,
+                                bool term_ok,
                                 en_TOOL_CHARSET charset, bool cpm_decode ) {
     const st_MZF_HEADER *hdr = &mzf->header;
 
@@ -677,8 +682,7 @@ static void print_header_text ( const st_MZF *mzf, size_t total_input_size,
 
     /* Validace */
     printf ( "Validation:\n" );
-    en_MZF_ERROR herr = mzf_header_validate ( hdr );
-    if ( herr == MZF_OK ) {
+    if ( term_ok ) {
         printf ( "  Header terminator (0x0d):  OK\n" );
     } else {
         printf ( "  Header terminator (0x0d):  MISSING\n" );
@@ -721,6 +725,8 @@ static void print_header_text ( const st_MZF *mzf, size_t total_input_size,
  *
  * @param mzf              Načtený MZF (nesmí být NULL).
  * @param total_input_size Celková velikost vstupu (header + body).
+ * @param term_ok          true = syrová hlavička má 0x0D v poli jména
+ *                         (hodnota klíče `header_terminator_ok`).
  * @param charset          Charset pro dekódování fname/cmnt.
  * @param cpm_decode       true = u ftype=0x22 SOKODI vypsat CP/M sekci.
  * @param format           OUTFMT_JSON nebo OUTFMT_CSV (TEXT není volaný).
@@ -729,6 +735,7 @@ static void print_header_text ( const st_MZF *mzf, size_t total_input_size,
  */
 static void print_header_structured ( const st_MZF *mzf,
                                       size_t total_input_size,
+                                      bool term_ok,
                                       en_TOOL_CHARSET charset,
                                       bool cpm_decode,
                                       en_OUTFMT format ) {
@@ -855,8 +862,6 @@ static void print_header_structured ( const st_MZF *mzf,
                      (unsigned long) compute_xor  ( mzf->body, mzf->body_size ) );
 
     /* Validace - flat klíče. */
-    en_MZF_ERROR herr = mzf_header_validate ( hdr );
-    bool term_ok = ( herr == MZF_OK );
     outfmt_kv_str ( &ctx, "header_terminator_ok", term_ok ? "true" : "false" );
 
     size_t expected = (size_t) MZF_HEADER_SIZE + (size_t) hdr->fsize;
@@ -884,19 +889,21 @@ static void print_header_structured ( const st_MZF *mzf,
  * Tichý režim: žádný stdout výstup. Při neúspěchu vypíše jednu řádku
  * popisu chyby na stderr (užitečné pro shell skripty, které loguj do
  * souboru). Pravidla validace:
- *  - terminátor 0x0D v fname (přes `mzf_header_validate`),
+ *  - terminátor 0x0D v poli jména syrové hlavičky (`term_ok`),
  *  - velikost vstupu **přesně rovna** `128 + fsize` - oba směry odchylky
  *    znamenají chybu (truncated nebo trailing bytes).
  *
  * @param mzf              Načtená MZF struktura.
  * @param total_input_size Celková velikost načteného vstupu (header + body).
+ * @param term_ok          true = syrová hlavička má 0x0D v poli jména
+ *                         (`raw_header_has_fname_terminator`).
  * @return EXIT_SUCCESS pokud všechny kontroly projdou, EXIT_FAILURE jinak.
  */
-static int validate_quiet ( const st_MZF *mzf, size_t total_input_size ) {
+static int validate_quiet ( const st_MZF *mzf, size_t total_input_size,
+                            bool term_ok ) {
     const st_MZF_HEADER *hdr = &mzf->header;
 
-    en_MZF_ERROR herr = mzf_header_validate ( hdr );
-    if ( herr != MZF_OK ) {
+    if ( !term_ok ) {
         fprintf ( stderr, "mzf-info: validation failed: missing fname terminator\n" );
         return EXIT_FAILURE;
     }
@@ -1017,6 +1024,11 @@ int main ( int argc, char *argv[] ) {
     size_t expected_total = (size_t) MZF_HEADER_SIZE + (size_t) expected_fsize;
     bool truncated_body = ( input_size < expected_total );
 
+    /* Terminátor jména se musí kontrolovat nad syrovými bajty: mzf_load
+       ho v načtené hlavičce sám nastaví na 0x0D, takže by kontrola
+       nad st_MZF nikdy neselhala. */
+    bool term_ok = raw_header_has_fname_terminator ( input_buf );
+
     st_MZF *mzf = NULL;
     st_HANDLER handler;
     if ( !truncated_body ) {
@@ -1090,7 +1102,7 @@ int main ( int argc, char *argv[] ) {
     int exit_code = EXIT_SUCCESS;
 
     if ( opts.validate ) {
-        exit_code = validate_quiet ( mzf, input_size );
+        exit_code = validate_quiet ( mzf, input_size, term_ok );
     } else if ( opts.body_only ) {
         size_t off = opts.has_offset ? (size_t) opts.hexdump_offset : 0;
         size_t len = opts.has_length ? (size_t) opts.hexdump_length
@@ -1103,9 +1115,9 @@ int main ( int argc, char *argv[] ) {
            --header-only stejně, jen bez hexdumpu. Hexdump je text-only -
            do JSON/CSV větve nepatří (mutex zajištěn v parse_args). */
         if ( opts.format == OUTFMT_TEXT ) {
-            print_header_text ( mzf, input_size, opts.charset, opts.cpm_decode );
+            print_header_text ( mzf, input_size, term_ok, opts.charset, opts.cpm_decode );
         } else {
-            print_header_structured ( mzf, input_size, opts.charset,
+            print_header_structured ( mzf, input_size, term_ok, opts.charset,
                                       opts.cpm_decode, opts.format );
         }
 

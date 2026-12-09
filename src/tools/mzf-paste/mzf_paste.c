@@ -70,7 +70,7 @@
 #include "tools/common/mzf_io.h"
 
 /** @brief Verze nástroje mzf-paste. */
-#define MZF_PASTE_VERSION "0.1.2"
+#define MZF_PASTE_VERSION "0.1.3"
 
 /**
  * @brief Volby CLI parsované z argumentů `mzf-paste`.
@@ -567,7 +567,9 @@ int main ( int argc, char *argv[] ) {
     const uint8_t *input_data = NULL;
     size_t input_size = 0;
     if ( opts.from_mzf ) {
-        if ( load_mzf_from_file ( opts.input_path, &input_mzf ) != 0 ) {
+        /* Vstupní MZF musí mít terminátor jména (dokumentovaná validace
+           --from-mzf); cíl se kontroluje jen jako dosud. */
+        if ( load_mzf_from_file_ex ( opts.input_path, &input_mzf, true ) != 0 ) {
             goto cleanup;
         }
         input_size = (size_t) input_mzf->header.fsize;

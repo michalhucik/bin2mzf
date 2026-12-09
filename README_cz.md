@@ -7,7 +7,7 @@
 Rodina CLI nástrojů pro tvorbu, inspekci a manipulaci souborů
 v MZF formátu počítačů Sharp MZ (MZ-700, MZ-800, MZ-1500, ...).
 
-> **Stav projektu:** aktuální verze `bin2mzf-cli v1.0.2` z 2026-12-09;
+> **Stav projektu:** aktuální verze `bin2mzf-cli v1.0.3` z 2026-12-09;
 > první veřejná verze `v1.0.0` uvolněna 2026-04-29
 > (viz [`docs/cz/Changelog.md`](docs/cz/Changelog.md)).
 

@@ -2,6 +2,28 @@
 
 ## 2026-12-09
 
+### bin2mzf-cli v1.0.3 - name terminator check
+
+- `mzf-info`: the name terminator check (`--validate`, the
+  `Header terminator (0x0d)` line, the `header_terminator_ok` key) never
+  failed, because the `mzf` library writes `0x0D` to offset 0x11 itself
+  when it loads the header. It now checks the file bytes: a file whose
+  name field (offsets 0x01..0x11) contains no `0x0D` is invalid
+  (`--validate` returns 1, `valid` = `"false"`). Versions up to and
+  including 1.0.2 reported such files as valid.
+- `mzf-paste --from-mzf`: an input MZF without `0x0D` in the name field
+  is rejected (`missing filename terminator`), as the documentation
+  promised.
+- `mzf-paste`, `mzf-hdr`: the message for a file shorter than the MZF
+  header reads `file '...' shorter than MZF header` instead of
+  `target file ...`; with `mzf-paste --from-mzf` it referred to the
+  input, not the target.
+- `mzf-info` documentation: the JSON sample matches the real output
+  (indented, not single-line; `comment` padded with spaces to 104
+  characters), the terminator condition is stated precisely.
+- Tool versions: `mzf-info` 0.2.3, `mzf-paste` 0.1.3, `mzf-hdr` 0.1.3;
+  `bin2mzf` 0.2.2, `mzf-strip` 0.1.2 and `mzf-cat` 0.1.2 unchanged.
+
 ### bin2mzf-cli v1.0.2 - shared library update
 
 Maintenance release. The options of the tools are unchanged.

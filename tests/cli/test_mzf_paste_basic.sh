@@ -5,7 +5,8 @@
 # round-trip (offset 0/mid/end/numeric/keyword), overwrite (mid, extend),
 # gap (insert/overwrite + custom filler), --from-mzf, mutex --insert
 # × --overwrite, in-place modifikace, -o output, overflow > 65535,
-# nevalidní target, chybějící positional argumenty, chybějící --at.
+# nevalidní target, chybějící positional argumenty, chybějící --at,
+# --from-mzf bez terminátoru jména a hláška u krátkého vstupu.
 
 source "$(dirname "$0")/helpers.sh"
 echo "=== $0 ==="
@@ -44,11 +45,11 @@ test_help() {
     assert_contains "$out" "Usage" "help contains Usage" || return 1
 }
 
-# T3. --version vrací 0 a obsahuje "mzf-paste 0.1.2"
+# T3. --version vrací 0 a obsahuje "mzf-paste 0.1.3"
 test_version() {
     local out
     out=$("$MZF_PASTE" --version 2>&1) || return 1
-    assert_contains "$out" "mzf-paste 0.1.2" "version contains mzf-paste 0.1.2" || return 1
+    assert_contains "$out" "mzf-paste 0.1.3" "version contains mzf-paste 0.1.3" || return 1
     assert_contains "$out" "bin2mzf-cli" "version contains release name" || return 1
 }
 
@@ -287,6 +288,36 @@ test_missing_at() {
     assert_contains "$err_out" "at" "error mentions --at" || return 1
 }
 
+# T22. --from-mzf: vstupní MZF bez 0x0D v poli jména -> chyba, cíl
+#      se nezmění. Regrese: mzf_load terminátor sám doplní, kontrola
+#      musí proběhnout nad syrovými bajty.
+test_from_mzf_missing_terminator() {
+    make_base_mzf 'AAAA' "$TEST_TMPDIR/base.mzf" || return 1
+    make_base_mzf 'YYYY' "$TEST_TMPDIR/input.mzf" INP || return 1
+    printf 'BBBBBBBBBBBBBBBBB' | dd of="$TEST_TMPDIR/input.mzf" bs=1 seek=1 conv=notrunc 2>/dev/null
+    local before err_out
+    before=$(read_hex_bytes "$TEST_TMPDIR/base.mzf" 0 132)
+    err_out=$("$MZF_PASTE" --from-mzf --at end "$TEST_TMPDIR/input.mzf" "$TEST_TMPDIR/base.mzf" 2>&1)
+    local rc=$?
+    assert_neq "$rc" "0" "input MZF without name terminator must fail" || return 1
+    assert_contains "$err_out" "missing filename terminator" "error names the terminator" || return 1
+    assert_eq "$(read_hex_bytes "$TEST_TMPDIR/base.mzf" 0 132)" "$before" "target unchanged" || return 1
+}
+
+# T23. --from-mzf: vstup kratší než hlavička -> hláška nesmí tvrdit,
+#      že jde o cíl ("target file")
+test_from_mzf_short_input_message() {
+    make_base_mzf 'AAAA' "$TEST_TMPDIR/base.mzf" || return 1
+    printf 'short' > "$TEST_TMPDIR/short.mzf"
+    local err_out
+    err_out=$("$MZF_PASTE" --from-mzf --at end "$TEST_TMPDIR/short.mzf" "$TEST_TMPDIR/base.mzf" \
+              -o "$TEST_TMPDIR/out.mzf" 2>&1)
+    local rc=$?
+    assert_neq "$rc" "0" "short input MZF must fail" || return 1
+    assert_contains "$err_out" "shorter than MZF header" "error mentions header size" || return 1
+    assert_not_contains "$err_out" "target file" "error does not call the input a target" || return 1
+}
+
 run_test test_binary_exists
 run_test test_help
 run_test test_version
@@ -308,5 +339,7 @@ run_test test_overflow_exceeds_max
 run_test test_invalid_target_truncated
 run_test test_missing_positional
 run_test test_missing_at
+run_test test_from_mzf_missing_terminator
+run_test test_from_mzf_short_input_message
 
 test_summary

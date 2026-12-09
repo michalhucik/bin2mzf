@@ -238,20 +238,38 @@ int write_mzf_to_stdout ( const st_MZF *mzf ) {
     return 0;
 }
 
+/* Implementace `raw_header_has_fname_terminator` - viz Doxygen v hlavičce. */
+bool raw_header_has_fname_terminator ( const uint8_t *raw_header ) {
+    if ( !raw_header ) return false;
+    /* Pole jména začíná na offsetu 0x01 a má MZF_FNAME_FULL_LENGTH
+       (16 + 1) bajtů, tj. offsety 0x01..0x11. */
+    for ( size_t i = 0; i < MZF_FNAME_FULL_LENGTH; i++ ) {
+        if ( raw_header[1 + i] == MZF_FNAME_TERMINATOR ) return true;
+    }
+    return false;
+}
+
+/* Implementace `load_mzf_from_file` - viz Doxygen v hlavičce. */
+int load_mzf_from_file ( const char *path, st_MZF **out_mzf ) {
+    return load_mzf_from_file_ex ( path, out_mzf, false );
+}
+
 /**
  * @brief Načte MZF soubor z disku do nově alokované struktury `st_MZF`.
  *
- * Implementace 1:1 z `mzf_paste.c` (před refactorem - funkce
- * `load_target_mzf`). Použije memory handler pro `mzf_load`, takže
- * automaticky proběhne konverze endianity a alokace těla. Truncated
- * body workaround není zahrnut - volající (`mzf-paste`, `mzf-hdr`)
- * očekávají validní MZF.
+ * Původně funkce `load_target_mzf` z `mzf_paste.c`. Použije memory
+ * handler pro `mzf_load`, takže automaticky proběhne konverze endianity
+ * a alokace těla. Truncated body workaround není zahrnut - volající
+ * (`mzf-paste`, `mzf-hdr`) očekávají validní MZF. Úplný kontrakt viz
+ * Doxygen v `mzf_io.h`.
  *
- * @param path    Cesta k MZF souboru.
- * @param out_mzf Výstup: alokovaná struktura `st_MZF`.
+ * @param path                     Cesta k MZF souboru.
+ * @param out_mzf                  Výstup: alokovaná struktura `st_MZF`.
+ * @param require_fname_terminator true = odmítnout pole jména bez 0x0D.
  * @return 0 OK, -1 chyba.
  */
-int load_mzf_from_file ( const char *path, st_MZF **out_mzf ) {
+int load_mzf_from_file_ex ( const char *path, st_MZF **out_mzf,
+                            bool require_fname_terminator ) {
     if ( !path || !out_mzf ) return -1;
     *out_mzf = NULL;
 
@@ -269,8 +287,15 @@ int load_mzf_from_file ( const char *path, st_MZF **out_mzf ) {
         return -1;
     }
     if ( file_size < MZF_HEADER_SIZE ) {
-        fprintf ( stderr, "Error: target file '%s' shorter than MZF header (%zu bytes, need at least %u)\n",
+        fprintf ( stderr, "Error: file '%s' shorter than MZF header (%zu bytes, need at least %u)\n",
                   path, file_size, (unsigned) MZF_HEADER_SIZE );
+        free ( buf );
+        return -1;
+    }
+    /* Kontrola nad syrovými bajty - po mzf_load by byla bezzubá. */
+    if ( require_fname_terminator && !raw_header_has_fname_terminator ( buf ) ) {
+        fprintf ( stderr, "Error: cannot parse MZF '%s': missing filename terminator (0x0d) in name field\n",
+                  path );
         free ( buf );
         return -1;
     }
