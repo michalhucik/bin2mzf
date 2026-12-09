@@ -2,9 +2,9 @@
 
 ## 2026-12-09
 
-### Nevydáno (po bin2mzf-cli v1.0.1) - aktualizace sdílených knihoven
+### bin2mzf-cli v1.0.2 - aktualizace sdílených knihoven
 
-Změny ve zdrojovém stromu po vydání v1.0.1. Volby nástrojů se nemění.
+Údržbové vydání. Volby nástrojů se nemění.
 
 - Knihovna `generic_driver` aktualizována z verze 2.1.5 na 2.2.0
   a knihovna `mzf` z verze 2.0.2 na 2.1.2 (`mzf_tools` 2.2.1). Obě
@@ -18,6 +18,8 @@ Změny ve zdrojovém stromu po vydání v1.0.1. Volby nástrojů se nemění.
 - Dokumentace: doplněno pořadí voleb a pozičních argumentů, escape
   sekvence u `mzf-hdr`, krátké volby `-V` a `-L` a typ `0x22` (CP/M)
   v tabulkách typů.
+- Verze nástrojů: `bin2mzf` 0.2.2, `mzf-info` 0.2.2, `mzf-hdr` 0.1.2,
+  `mzf-strip` 0.1.2, `mzf-cat` 0.1.2, `mzf-paste` 0.1.2.
 
 ## 2026-11-10
 

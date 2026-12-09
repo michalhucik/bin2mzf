@@ -2,10 +2,9 @@
 
 ## 2026-12-09
 
-### Unreleased (after bin2mzf-cli v1.0.1) - shared library update
+### bin2mzf-cli v1.0.2 - shared library update
 
-Changes in the source tree after the v1.0.1 release. The options of the
-tools are unchanged.
+Maintenance release. The options of the tools are unchanged.
 
 - The `generic_driver` library was updated from version 2.1.5 to 2.2.0
   and the `mzf` library from version 2.0.2 to 2.1.2 (`mzf_tools` 2.2.1).
@@ -21,6 +20,8 @@ tools are unchanged.
 - Documentation: added the ordering of options and positional
   arguments, escape sequences in `mzf-hdr`, the short options `-V` and
   `-L`, and type `0x22` (CP/M) in the file type tables.
+- Tool versions: `bin2mzf` 0.2.2, `mzf-info` 0.2.2, `mzf-hdr` 0.1.2,
+  `mzf-strip` 0.1.2, `mzf-cat` 0.1.2, `mzf-paste` 0.1.2.
 
 ## 2026-11-10
 

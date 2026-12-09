@@ -1,6 +1,6 @@
 # mzf-info - Inspekce MZF souboru
 
-Verze nástroje: 0.2.1. Součást projektu [bin2mzf](https://github.com/michalhucik/bin2mzf/).
+Verze nástroje: 0.2.2. Součást projektu [bin2mzf](https://github.com/michalhucik/bin2mzf/).
 
 > **Upozornění:** Autor projektu neposkytuje žádné záruky a neodpovídá
 > za ztráty ani poškození dat způsobené používáním nástrojů projektu bin2mzf.
