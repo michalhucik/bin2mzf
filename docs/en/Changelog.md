@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-09
+
+### Unreleased (after bin2mzf-cli v1.0.1) - shared library update
+
+Changes in the source tree after the v1.0.1 release. The options of the
+tools are unchanged.
+
+- The `generic_driver` library was updated from version 2.1.5 to 2.2.0
+  and the `mzf` library from version 2.0.2 to 2.1.2 (`mzf_tools` 2.2.1).
+  Both were taken from the mz800emu emulator, which holds the newest
+  version of the shared libraries. The `--lib-versions` output reports
+  the new numbers.
+- The `mzf` library error texts that the tools append to their own
+  message (e.g. `Error: cannot parse MZF: ...`) now start with
+  a lowercase letter (`invalid MZF header` instead of
+  `Invalid MZF header`).
+- Help and documentation: the numeric file type range of `-t` was
+  corrected to `0x00..0xFF` (the tools already accepted `0x00`).
+- Documentation: added the ordering of options and positional
+  arguments, escape sequences in `mzf-hdr`, the short options `-V` and
+  `-L`, and type `0x22` (CP/M) in the file type tables.
+
 ## 2026-11-10
 
 ### bin2mzf-cli v1.0.1 - sharpmz_ascii library update, documentation fixes

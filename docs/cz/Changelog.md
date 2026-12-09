@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-09
+
+### Nevydáno (po bin2mzf-cli v1.0.1) - aktualizace sdílených knihoven
+
+Změny ve zdrojovém stromu po vydání v1.0.1. Volby nástrojů se nemění.
+
+- Knihovna `generic_driver` aktualizována z verze 2.1.5 na 2.2.0
+  a knihovna `mzf` z verze 2.0.2 na 2.1.2 (`mzf_tools` 2.2.1). Obě
+  převzaty z emulátoru mz800emu, kde je nejnovější verze sdílených
+  knihoven. Výpis `--lib-versions` uvádí nová čísla.
+- Texty chyb knihovny `mzf`, které nástroje připojují za svou hlášku
+  (např. `Error: cannot parse MZF: ...`), nyní začínají malým písmenem
+  (`invalid MZF header` místo `Invalid MZF header`).
+- Nápověda a dokumentace: rozsah číselného typu souboru u `-t` opraven
+  na `0x00..0xFF` (nástroje hodnotu `0x00` přijímaly už dříve).
+- Dokumentace: doplněno pořadí voleb a pozičních argumentů, escape
+  sekvence u `mzf-hdr`, krátké volby `-V` a `-L` a typ `0x22` (CP/M)
+  v tabulkách typů.
+
 ## 2026-11-10
 
 ### bin2mzf-cli v1.0.1 - aktualizace knihovny sharpmz_ascii, opravy dokumentace
