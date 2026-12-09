@@ -27,12 +27,17 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
 # --- Knihovny ---
-# Sada zkopírovaná z ~/projects/mzdisk/src/libs/ (snapshot 2026-04-27).
+# Sada původně zkopírovaná z ~/projects/mzdisk/src/libs/ (snapshot 2026-04-27).
 # Zdrojový vzor: mzdisk/src/libs/CMakeLists.txt:27-45.
-# Pravidlo: 1:1 kopie, lokální úpravy zakázány (synchronizace s mzdisk).
-# Výjimka: sharpmz_ascii je 1:1 kopie z kanonického repozitáře
-# ~/projects/sharpmz_ascii/ (v2.2.1, commit c381ad0, převzato 2026-11-10);
-# koi8cs_table.h vkládá sharpmz_ascii.c, samostatně se nekompiluje.
+# Pravidlo: 1:1 kopie, lokální úpravy zakázány. Od 2026-12-09 se knihovny
+# přebírají z emulátoru ~/projects/mz800new/src/libs/ (nejnovější verze).
+# - generic_driver 2.2.0 a mzf 2.1.2 (mzf_tools 2.2.1): mz800new commit
+#   34c837261, převzato 2026-12-09.
+# - sharpmz_ascii 2.2.1: z ~/projects/sharpmz_ascii/ (commit c381ad0,
+#   převzato 2026-11-10), shodná s kopií v mz800new; koi8cs_table.h vkládá
+#   sharpmz_ascii.c, samostatně se nekompiluje.
+# - endianity, baseui_compat.h: z mzdisk, shodné s mz800new.
+# - output_format: z mzdisk (emulátor ji nemá).
 # Závislosti mezi statickými knihovnami se neřeší přes target_link_libraries -
 # linkování zařizuje až konzument (tools/tests) přes -Wl,--start-group.
 
